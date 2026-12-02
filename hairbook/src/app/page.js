@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { rutChilenoValido } from "@/lib/rut";
 import PasswordInput from "@/components/PasswordInput";
+import { ESTADOS_PAGO, normalizarEstadoPago } from "@/lib/estadoPago";
 
 function formatoPrecio(valor) {
   if (!valor) return "A confirmar";
@@ -818,6 +819,7 @@ export default function Home() {
                       <h3>{item.servicio}</h3>
                       <p>Profesional: {item.profesional || "Sin asignar"}</p>
                       <p>{item.hora} hrs · Desde {formatoPrecio(item.precioReferencial)}</p>
+                      <p><strong>Estado de pago: </strong>{ESTADOS_PAGO[normalizarEstadoPago(item.estadoPago)]}</p>
                     </div>
                     <span
                       className={`status ${item.estado === "pendiente"
