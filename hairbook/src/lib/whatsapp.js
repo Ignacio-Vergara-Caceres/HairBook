@@ -16,14 +16,15 @@ export function normalizarTelefonoWhatsapp(telefono) {
 }
 
 /**
- * Cuatro parámetros, en el mismo orden de la plantilla en WhatsApp Manager:
- * {{1}} fecha, {{2}} hora, {{3}} servicio, {{4}} valor referencial.
+ * Cinco parámetros, en el mismo orden de la plantilla en WhatsApp Manager:
+ * {{1}} fecha, {{2}} hora, {{3}} servicio, {{4}} valor referencial, {{5}} profesional.
  * Se obtienen de los datos validados/guardados en MongoDB; no del navegador.
  */
-export function parametrosPlantillaReserva({ fecha, hora, servicioNombre, precioReferencial }) {
+export function parametrosPlantillaReserva({ fecha, hora, servicioNombre, precioReferencial, profesionalNombre }) {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(fecha) ||
       !/^(?:[01]\d|2[0-3]):[0-5]\d$/.test(hora) ||
-      typeof servicioNombre !== "string" || !servicioNombre.trim()) {
+      typeof servicioNombre !== "string" || !servicioNombre.trim() ||
+      typeof profesionalNombre !== "string" || !profesionalNombre.trim()) {
     throw new Error("Datos incompletos para la plantilla de reserva de WhatsApp");
   }
 
@@ -37,7 +38,7 @@ export function parametrosPlantillaReserva({ fecha, hora, servicioNombre, precio
       }).format(precio)}`
     : "Por confirmar";
 
-  return [fechaLegible, hora, servicioNombre.trim(), precioLegible].map((texto) => ({
+  return [fechaLegible, hora, servicioNombre.trim(), precioLegible, profesionalNombre.trim()].map((texto) => ({
     type: "text",
     text: texto,
   }));
@@ -65,7 +66,7 @@ export async function enviarWhatsappReservaRecibida(telefono, datosReserva) {
     throw new Error("Configuración incorrecta de WhatsApp Graph API");
   }
 
-  // La plantilla debe estar aprobada y tener cuatro variables en su cuerpo.
+  // La plantilla debe estar aprobada y tener cinco variables en su cuerpo.
   // El precio es referencial y NO se indica que la cita esté confirmada.
   const parametros = parametrosPlantillaReserva(datosReserva);
   const response = await fetch(
