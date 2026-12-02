@@ -123,6 +123,7 @@ export async function POST(request) {
           hora: documento.hora,
           servicioNombre: documento.servicioNombre,
           precioReferencial: documento.precioReferencial,
+          profesionalNombre: documento.profesionalNombre,
         });
       } catch (error) {
         console.error("No se pudo solicitar notificación de WhatsApp:", error);
