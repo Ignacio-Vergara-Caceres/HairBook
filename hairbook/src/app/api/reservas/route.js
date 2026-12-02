@@ -5,6 +5,7 @@ import { fechaHoraChileAUtc } from "@/lib/fechaChile";
 import { enviarWhatsappReservaRecibida, normalizarTelefonoWhatsapp } from "@/lib/whatsapp";
 import { registrarConversacion, registrarMensajeSaliente } from "@/lib/whatsappInbox";
 import { horariosParaProfesional, idValido } from "@/lib/profesionales";
+import { normalizarEstadoPago } from "@/lib/estadoPago";
 
 export async function POST(request) {
   try {
@@ -215,6 +216,7 @@ export async function GET() {
         fecha: reserva.fecha,
         hora: reserva.hora,
         estado: reserva.estado,
+        estadoPago: normalizarEstadoPago(reserva.estadoPago),
         precioReferencial: reserva.precioReferencial,
       })),
     });
