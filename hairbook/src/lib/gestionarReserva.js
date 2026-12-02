@@ -6,6 +6,7 @@ import { HORARIOS } from "./horarios";
 import { horariosParaProfesional, idValido, reservaActiva, seSolapan } from "./profesionales";
 import { enviarWhatsappTexto, normalizarTelefonoWhatsapp } from "./whatsapp";
 import { registrarMensajeSaliente, ventanaAtencionAbierta } from "./whatsappInbox";
+import { estadoPagoValido, normalizarEstadoPago, permiteGestionPago } from "./estadoPago";
 
 const sinPermiso = () => Response.json({ ok: false, mensaje: "Acceso no autorizado." }, { status: 403 });
 export async function obtenerActor(tipo) { return tipo === "admin" ? obtenerUsuarioAdmin() : obtenerUsuarioProfesional(); }
