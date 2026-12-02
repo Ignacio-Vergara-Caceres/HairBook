@@ -28,7 +28,7 @@ export async function listarReservas(tipo) {
       id: String(r._id), cliente: r.clienteNombre, servicio: r.servicioNombre, servicioId: String(r.servicioId || ""),
       profesionalId: r.profesionalId ? String(r.profesionalId) : null,
       profesional: r.profesionalNombre || nombres.get(String(r.profesionalId)) || "Sin asignar (reserva anterior)",
-      fecha: r.fecha, hora: r.hora, estado: r.estado || "pendiente", notas: r.notas || "",
+      fecha: r.fecha, hora: r.hora, estado: r.estado || "pendiente", notas: r.notas || "", estadoPago: normalizarEstadoPago(r.estadoPago),
       telefono: r.whatsapp?.consentimiento ? (normalizarTelefonoWhatsapp(r.whatsapp.numero) || telefonos.get(String(r.clienteId)) || null) : null,
     })) });
   } catch (error) {
@@ -79,13 +79,74 @@ export async function actualizarReserva(request, { params }, tipo) {
     const body = await request.json().catch(() => ({}));
     const modificacion = body.accion === "modificar";
     const asignacion = body.accion === "asignar" && tipo === "admin";
+    const pago = body.accion === "pago";
     const estadosPermitidos = ["confirmada", "rechazada", "cancelada", "completada"];
-    if (!modificacion && !asignacion && !estadosPermitidos.includes(body.estado)) return Response.json({ ok: false, mensaje: "Acción no permitida." }, { status: 400 });
+
+    if (!pago && !modificacion && !asignacion && !estadosPermitidos.includes(body.estado)) {
+      return Response.json({
+        ok: false,
+        mensaje: "Acción no permitida."
+      }, { status: 400 });
+    }
     const db = (await clientPromise).db(process.env.MONGODB_DB || "capstone_peluqueria");
     const col = db.collection("reservas");
     const r = await col.findOne({ _id: new ObjectId(id), ...filtroActor(tipo, actor) });
     if (!r) return Response.json({ ok: false, mensaje: "Reserva no encontrada o no asignada a tu cuenta." }, { status: 404 });
     const estadoActual = r.estado || "pendiente";
+      if (pago) {
+        if (tipo !== "profesional") {
+          return sinPermiso();
+        }
+      if (!permiteGestionPago(estadoActual)) {
+        return Response.json({
+          ok: false,
+          mensaje: "El estado de la reserva no permite gestionar pagos."
+        }, { status: 409 });
+      }
+      if (!estadoPagoValido(body.estadoPago) ||
+          !estadoPagoValido(body.estadoPagoAnterior)) {
+        return Response.json({
+          ok: false,
+          mensaje: "Estado de pago inválido."
+        }, { status: 400 });
+      }
+      const pagoActual = normalizarEstadoPago(r.estadoPago);
+      if (body.estadoPagoAnterior !== pagoActual) {
+        return Response.json({
+          ok: false,
+          mensaje: "El estado de pago cambió. Actualiza la página."
+        }, { status: 409 });
+      }
+
+      const resultadoPago = await col.updateOne(
+        {
+          _id: r._id,
+          ...filtroActor(tipo, actor),
+          estado: r.estado,
+          estadoPago: r.estadoPago === undefined
+            ? { $exists: false }
+            : r.estadoPago
+        },
+        {
+          $set: {
+            estadoPago: body.estadoPago,
+            fechaActualizacion: new Date(),
+            gestionadaPor: actor.id
+          }
+        }
+      );
+      if (!resultadoPago.matchedCount) {
+        return Response.json({
+          ok: false,
+          mensaje: "La reserva cambió. Actualiza la página."
+        }, { status: 409 });
+      }
+      return Response.json({
+        ok: true,
+        mensaje: "Estado de pago actualizado correctamente.",
+        estadoPago: body.estadoPago
+      });
+    }
     const transiciones = { pendiente: ["confirmada", "rechazada", "cancelada"], confirmada: ["cancelada", "completada"] };
     if ((modificacion || asignacion) ? !["pendiente", "confirmada"].includes(estadoActual) : !(transiciones[estadoActual] || []).includes(body.estado)) {
       return Response.json({ ok: false, mensaje: "El estado actual no permite esa acción." }, { status: 409 });
